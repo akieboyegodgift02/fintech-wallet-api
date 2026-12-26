@@ -158,4 +158,33 @@ describe('Fintech Wallet API (E2E)', () => {
     expect(Number(response.body.sourceNewBalance)).toBe(700);
     expect(response.body.reference).toBeDefined();
   });
+
+  // ------------------------------
+  // WALLET & LEDGER READ TESTS
+  // ------------------------------
+
+  it('/wallet (GET) - Return authenticated user wallet balance', async () => {
+    const response = await request(app.getHttpServer())
+      .get('/wallet')
+      .set('Authorization', `Bearer ${senderAccessToken}`)
+      .expect(200);
+
+    expect(response.body.id).toBe(senderWalletId);
+    expect(Number(response.body.balance)).toBe(700);
+    expect(response.body.currency).toBe('USD');
+  });
+
+  it('/wallet/transactions (GET) - Return correlated ledger history', async () => {
+    const response = await request(app.getHttpServer())
+      .get('/wallet/transactions?limit=10&offset=0')
+      .set('Authorization', `Bearer ${senderAccessToken}`)
+      .expect(200);
+
+    expect(response.body.walletId).toBe(senderWalletId);
+    expect(response.body.total).toBe(2);
+    expect(response.body.transactions).toHaveLength(2);
+    expect(response.body.transactions[0].type).toBe('TRANSFER');
+    expect(response.body.transactions[0].direction).toBe('DEBIT');
+    expect(response.body.transactions[0].correlationId).toBeDefined();
+  });
 });

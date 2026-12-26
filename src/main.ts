@@ -18,7 +18,9 @@ async function bootstrap() {
 
   const config = new DocumentBuilder()
     .setTitle('Fintech Wallet API')
-    .setDescription('Production-grade, concurrency-safe fintech wallet API built with NestJS, TypeORM, and Neon PostgreSQL')
+    .setDescription(
+      'Concurrency-safe digital wallet API built with NestJS, TypeORM, and PostgreSQL. Features pessimistic row-level locking, deterministic lock ordering, a correlated double-entry-style ledger, and lock-serialized rule-based fraud checks. Note: POST /wallet/deposit is simulated for demo/testing purposes.',
+    )
     .setVersion('1.0')
     .addBearerAuth(
       {

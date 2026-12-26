@@ -16,6 +16,8 @@ import {
 
 import { DepositDto } from './dto/deposit.dto';
 import { TransferDto } from './dto/transfer.dto';
+import { GetTransactionsQueryDto } from './dto/get-transactions-query.dto';
+import { FraudCheckService } from './fraud-check.service';
 
 /**
  * Money math is done in whole cents (integers) to avoid
@@ -32,7 +34,10 @@ const MAX_ATTEMPTS = 3;
 
 @Injectable()
 export class WalletService {
-  constructor(private readonly dataSource: DataSource) {}
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly fraudCheckService: FraudCheckService,
+  ) {}
 
   /**
    * PostgreSQL supports pessimistic row-level locking.
@@ -217,6 +222,15 @@ export class WalletService {
         throw new BadRequestException('Insufficient funds');
       }
 
+      // Run rule-based fraud checks while sourceWallet is still locked so
+      // velocity and rolling-volume checks cannot be bypassed concurrently.
+      await this.fraudCheckService.evaluateTransfer(manager, {
+        sourceWalletId: sourceWallet.id,
+        recipientWalletId: recipientWallet.id,
+        userId,
+        amountCents,
+      });
+
       const sourceNewBalance = fromCents(
         toCents(sourceWallet.balance) - amountCents,
       );
@@ -267,5 +281,61 @@ export class WalletService {
         reference: outgoing.reference,
       };
     });
+  }
+
+  /**
+   * Fetch the authenticated user's wallet details and current balance.
+   */
+  async getWallet(userId: string) {
+    const wallet = await this.dataSource.getRepository(Wallet).findOne({
+      where: { userId },
+    });
+
+    if (!wallet) {
+      throw new NotFoundException('Wallet not found');
+    }
+
+    return {
+      id: wallet.id,
+      balance: wallet.balance,
+      currency: wallet.currency,
+      isLocked: wallet.isLocked,
+      createdAt: wallet.createdAt,
+      updatedAt: wallet.updatedAt,
+    };
+  }
+
+  /**
+   * Return paginated ledger entries for the authenticated user's wallet,
+   * ordered newest-first for statements and forensic timeline review.
+   */
+  async getTransactions(userId: string, query: GetTransactionsQueryDto = {}) {
+    const wallet = await this.dataSource.getRepository(Wallet).findOne({
+      where: { userId },
+    });
+
+    if (!wallet) {
+      throw new NotFoundException('Wallet not found');
+    }
+
+    const limit = query.limit ?? 20;
+    const offset = query.offset ?? 0;
+
+    const [items, total] = await this.dataSource
+      .getRepository(Transaction)
+      .findAndCount({
+        where: { walletId: wallet.id },
+        order: { createdAt: 'DESC' },
+        take: limit,
+        skip: offset,
+      });
+
+    return {
+      walletId: wallet.id,
+      total,
+      limit,
+      offset,
+      transactions: items,
+    };
   }
 }

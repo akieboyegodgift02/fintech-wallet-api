@@ -3,9 +3,14 @@ import { jest } from '@jest/globals';
 import { Test, TestingModule } from '@nestjs/testing';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { DataSource, EntityManager } from 'typeorm';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 
 import { WalletService } from './wallet.service';
+import { FraudCheckService } from './fraud-check.service';
 import { Wallet } from './wallet.entity';
 import {
   Transaction,
@@ -63,7 +68,7 @@ describe('WalletService (Integration)', () => {
         }),
         TypeOrmModule.forFeature([Wallet, Transaction, User]),
       ],
-      providers: [WalletService],
+      providers: [WalletService, FraudCheckService],
     }).compile();
 
     walletService = module.get(WalletService);
@@ -579,5 +584,147 @@ describe('WalletService (Integration)', () => {
         senderWallet.id,
       ]),
     ).rejects.toThrow();
+  });
+
+  // ---------------------------------------------------------------
+  // READ ENDPOINT & LEDGER QUERY TESTS
+  // ---------------------------------------------------------------
+
+  it('should fetch the authenticated user wallet details', async () => {
+    const wallet = await walletService.getWallet(senderUserId);
+
+    expect(wallet.id).toEqual(senderWallet.id);
+    expect(Number(wallet.balance)).toEqual(500);
+    expect(wallet.currency).toEqual('USD');
+    expect(wallet.isLocked).toBe(false);
+  });
+
+  it('should return paginated transaction history ordered newest-first', async () => {
+    await walletService.deposit(
+      { walletId: senderWallet.id, amount: 25 },
+      senderUserId,
+    );
+    await walletService.transfer(
+      {
+        sourceWalletId: senderWallet.id,
+        recipientWalletId: recipientWallet.id,
+        amount: 50,
+      },
+      senderUserId,
+    );
+
+    const page = await walletService.getTransactions(senderUserId, {
+      limit: 1,
+      offset: 0,
+    });
+
+    expect(page.walletId).toEqual(senderWallet.id);
+    expect(page.total).toEqual(2);
+    expect(page.transactions).toHaveLength(1);
+    expect(page.transactions[0].type).toEqual(TransactionType.TRANSFER);
+    expect(page.transactions[0].direction).toEqual(TransactionDirection.DEBIT);
+    expect(page.transactions[0].counterpartyWalletId).toEqual(
+      recipientWallet.id,
+    );
+  });
+
+  // ---------------------------------------------------------------
+  // FRAUD CHECK TESTS
+  // ---------------------------------------------------------------
+
+  it('should block a transfer exceeding the single-transaction amount limit', async () => {
+    process.env.FRAUD_MAX_TRANSFER_AMOUNT = '100';
+    try {
+      await expect(
+        walletService.transfer(
+          {
+            sourceWalletId: senderWallet.id,
+            recipientWalletId: recipientWallet.id,
+            amount: 150,
+          },
+          senderUserId,
+        ),
+      ).rejects.toThrow(ForbiddenException);
+    } finally {
+      delete process.env.FRAUD_MAX_TRANSFER_AMOUNT;
+    }
+
+    const sender = await dataSource
+      .getRepository(Wallet)
+      .findOne({ where: { id: senderWallet.id } });
+    expect(Number(sender.balance)).toEqual(500);
+    expect(await dataSource.getRepository(Transaction).count()).toEqual(0);
+  });
+
+  it('should block transfers exceeding the per-minute velocity limit', async () => {
+    process.env.FRAUD_MAX_TRANSFERS_PER_MINUTE = '2';
+    try {
+      await walletService.transfer(
+        {
+          sourceWalletId: senderWallet.id,
+          recipientWalletId: recipientWallet.id,
+          amount: 10,
+        },
+        senderUserId,
+      );
+      await walletService.transfer(
+        {
+          sourceWalletId: senderWallet.id,
+          recipientWalletId: recipientWallet.id,
+          amount: 10,
+        },
+        senderUserId,
+      );
+
+      await expect(
+        walletService.transfer(
+          {
+            sourceWalletId: senderWallet.id,
+            recipientWalletId: recipientWallet.id,
+            amount: 10,
+          },
+          senderUserId,
+        ),
+      ).rejects.toThrow(ForbiddenException);
+    } finally {
+      delete process.env.FRAUD_MAX_TRANSFERS_PER_MINUTE;
+    }
+
+    const sender = await dataSource
+      .getRepository(Wallet)
+      .findOne({ where: { id: senderWallet.id } });
+    expect(Number(sender.balance)).toEqual(480);
+  });
+
+  it('should block transfers exceeding the 24-hour outgoing volume limit', async () => {
+    process.env.FRAUD_MAX_DAILY_TRANSFER_VOLUME = '150';
+    try {
+      await walletService.transfer(
+        {
+          sourceWalletId: senderWallet.id,
+          recipientWalletId: recipientWallet.id,
+          amount: 100,
+        },
+        senderUserId,
+      );
+
+      await expect(
+        walletService.transfer(
+          {
+            sourceWalletId: senderWallet.id,
+            recipientWalletId: recipientWallet.id,
+            amount: 60,
+          },
+          senderUserId,
+        ),
+      ).rejects.toThrow(ForbiddenException);
+    } finally {
+      delete process.env.FRAUD_MAX_DAILY_TRANSFER_VOLUME;
+    }
+
+    const sender = await dataSource
+      .getRepository(Wallet)
+      .findOne({ where: { id: senderWallet.id } });
+    expect(Number(sender.balance)).toEqual(400);
   });
 });
