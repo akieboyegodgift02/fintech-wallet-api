@@ -8,8 +8,8 @@ import {
   Check,
   Index,
 } from 'typeorm';
-import type { Wallet } from './wallet.entity';
-import { decimalTransformer } from '../common/decimal.transformer';
+import type { Wallet } from './wallet.entity.js';
+import { decimalTransformer } from '../common/decimal.transformer.js';
 
 export enum TransactionType {
   DEPOSIT = 'DEPOSIT',

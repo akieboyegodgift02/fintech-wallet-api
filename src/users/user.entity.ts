@@ -1,5 +1,5 @@
 import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, OneToOne } from 'typeorm';
-import type { Wallet } from '../wallet/wallet.entity';
+import type { Wallet } from '../wallet/wallet.entity.js';
 
 export enum UserStatus {
   ACTIVE = 'ACTIVE',

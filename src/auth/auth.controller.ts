@@ -1,8 +1,8 @@
 import { Controller, Post, Body, HttpCode, HttpStatus } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { Throttle } from '@nestjs/throttler';
-import { AuthService } from './auth.service';
-import { SignupDto } from './dto/signup.dto';
+import { RateLimit } from '../common/rate-limit.guard.js';
+import { AuthService } from './auth.service.js';
+import { SignupDto } from './dto/signup.dto.js';
 
 @ApiTags('Auth')
 @Controller('auth')
@@ -17,7 +17,7 @@ export class AuthController {
     return this.authService.signup(signupDto);
   }
 
-  @Throttle({ default: { limit: 3, ttl: 60000 } }) // Max three login attempts per minute
+  @RateLimit({ limit: 3, ttl: 60000 }) // Max three login attempts per minute
   @Post('login')
   @ApiOperation({ summary: 'Authenticate and receive a JWT access token' })
   @ApiResponse({ status: 200, description: 'Login successful; returns JWT and walletId.' })

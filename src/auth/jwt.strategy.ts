@@ -4,7 +4,7 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { User, UserStatus } from '../users/user.entity';
+import { User, UserStatus } from '../users/user.entity.js';
 
 interface JwtPayload {
   sub: string;

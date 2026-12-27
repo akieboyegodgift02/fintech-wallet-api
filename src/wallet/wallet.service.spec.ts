@@ -9,15 +9,15 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 
-import { WalletService } from './wallet.service';
-import { FraudCheckService } from './fraud-check.service';
-import { Wallet } from './wallet.entity';
+import { WalletService } from './wallet.service.js';
+import { FraudCheckService } from './fraud-check.service.js';
+import { Wallet } from './wallet.entity.js';
 import {
   Transaction,
   TransactionDirection,
   TransactionType,
-} from './transaction.entity';
-import { User, UserStatus } from '../users/user.entity';
+} from './transaction.entity.js';
+import { User, UserStatus } from '../users/user.entity.js';
 
 // Remote database (Neon) is slower than localhost, so allow more time per test.
 jest.setTimeout(30000);

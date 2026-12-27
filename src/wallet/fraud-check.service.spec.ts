@@ -3,11 +3,11 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { ForbiddenException } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 
-import { User, UserStatus } from '../users/user.entity';
-import { Wallet } from './wallet.entity';
-import { Transaction } from './transaction.entity';
-import { WalletService } from './wallet.service';
-import { FraudCheckService } from './fraud-check.service';
+import { User, UserStatus } from '../users/user.entity.js';
+import { Wallet } from './wallet.entity.js';
+import { Transaction } from './transaction.entity.js';
+import { WalletService } from './wallet.service.js';
+import { FraudCheckService } from './fraud-check.service.js';
 
 describe('FraudCheckService & WalletService read flows (SQLite)', () => {
   let module: TestingModule;

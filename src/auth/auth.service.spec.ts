@@ -8,10 +8,10 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 
-import { AuthService } from './auth.service';
-import { User, UserStatus } from '../users/user.entity';
-import { Wallet } from '../wallet/wallet.entity';
-import { Transaction } from '../wallet/transaction.entity';
+import { AuthService } from './auth.service.js';
+import { User, UserStatus } from '../users/user.entity.js';
+import { Wallet } from '../wallet/wallet.entity.js';
+import { Transaction } from '../wallet/transaction.entity.js';
 
 describe('AuthService (Integration)', () => {
   let authService: AuthService;

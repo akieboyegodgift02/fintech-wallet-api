@@ -2,9 +2,9 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
-import { User } from './users/user.entity';
-import { Wallet } from './wallet/wallet.entity';
-import { Transaction } from './wallet/transaction.entity';
+import { User } from './users/user.entity.js';
+import { Wallet } from './wallet/wallet.entity.js';
+import { Transaction } from './wallet/transaction.entity.js';
 
 describe('AppModule Integration & Entities', () => {
   let appModule: TestingModule;

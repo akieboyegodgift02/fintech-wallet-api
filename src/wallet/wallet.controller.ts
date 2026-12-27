@@ -15,12 +15,12 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import { Throttle } from '@nestjs/throttler';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { DepositDto } from './dto/deposit.dto';
-import { GetTransactionsQueryDto } from './dto/get-transactions-query.dto';
-import { TransferDto } from './dto/transfer.dto';
-import { WalletService } from './wallet.service';
+import { RateLimit } from '../common/rate-limit.guard.js';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
+import { DepositDto } from './dto/deposit.dto.js';
+import { GetTransactionsQueryDto } from './dto/get-transactions-query.dto.js';
+import { TransferDto } from './dto/transfer.dto.js';
+import { WalletService } from './wallet.service.js';
 
 @ApiTags('Wallet')
 @ApiBearerAuth('JWT-auth')
@@ -65,7 +65,7 @@ export class WalletController {
     return this.walletService.deposit(depositDto, req.user.userId);
   }
 
-  @Throttle({ default: { limit: 5, ttl: 60000 } }) // Max five transfer attempts per minute
+  @RateLimit({ limit: 5, ttl: 60000 }) // Max five transfer attempts per minute
   @Post('transfer')
   @ApiOperation({
     summary: 'Transfer funds between two wallets atomically with fraud screening',

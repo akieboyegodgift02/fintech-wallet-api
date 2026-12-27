@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import request from 'supertest';
 
-import { AppModule } from './../src/app.module';
+import { AppModule } from './../src/app.module.js';
 
 describe('Fintech Wallet API (E2E)', () => {
   let app: INestApplication;

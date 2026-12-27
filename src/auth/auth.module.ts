@@ -3,11 +3,11 @@ import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { AuthService } from './auth.service';
-import { AuthController } from './auth.controller';
-import { User } from '../users/user.entity';
-import { Wallet } from '../wallet/wallet.entity';
-import { JwtStrategy } from './jwt.strategy';
+import { AuthService } from './auth.service.js';
+import { AuthController } from './auth.controller.js';
+import { User } from '../users/user.entity.js';
+import { Wallet } from '../wallet/wallet.entity.js';
+import { JwtStrategy } from './jwt.strategy.js';
 
 @Module({
   imports: [

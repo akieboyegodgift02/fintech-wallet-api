@@ -1,11 +1,13 @@
 import 'dotenv/config'; // Must be at the very top!
-import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
-import { AppModule } from './app.module';
+import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import { AppModule } from './app.module.js';
 
+type ExpressHandler = (req: IncomingMessage, res: ServerResponse) => void;
 
-async function bootstrap() {
+async function createApp() {
   const app = await NestFactory.create(AppModule);
 
   app.enableCors();
@@ -20,12 +22,22 @@ async function bootstrap() {
 
   const httpAdapter = app.getHttpAdapter();
   const instance = httpAdapter.getInstance();
-  instance.get('/health', (_req: unknown, res: { json: (body: unknown) => void }) => {
-    res.json({ status: 'ok', service: 'fintech-wallet-api', docs: '/api/docs' });
-  });
-  instance.get('/', (_req: unknown, res: { redirect: (url: string) => void }) => {
-    res.redirect('/api/docs');
-  });
+  instance.get(
+    '/health',
+    (_req: unknown, res: { json: (body: unknown) => void }) => {
+      res.json({
+        status: 'ok',
+        service: 'fintech-wallet-api',
+        docs: '/api/docs',
+      });
+    },
+  );
+  instance.get(
+    '/',
+    (_req: unknown, res: { redirect: (url: string) => void }) => {
+      res.redirect('/api/docs');
+    },
+  );
 
   const config = new DocumentBuilder()
     .setTitle('Fintech Wallet API')
@@ -42,7 +54,7 @@ async function bootstrap() {
         description: 'Enter JWT token',
         in: 'header',
       },
-      'JWT-auth', // This name here matches what we can use in controllers if needed
+      'JWT-auth',
     )
     .build();
 
@@ -58,8 +70,37 @@ async function bootstrap() {
     ],
   });
 
-  const port = process.env.PORT || 3000;
-  await app.listen(port);
-  console.log(`🚀 Fintech Wallet Service running on port ${port}`);
+  await app.init();
+  return { app, instance: instance as ExpressHandler };
 }
-bootstrap();
+
+let cachedHandlerPromise: Promise<ExpressHandler> | null = null;
+
+async function getServerlessHandler(): Promise<ExpressHandler> {
+  if (!cachedHandlerPromise) {
+    cachedHandlerPromise = createApp()
+      .then(({ instance }) => instance)
+      .catch((error) => {
+        cachedHandlerPromise = null;
+        throw error;
+      });
+  }
+  return cachedHandlerPromise;
+}
+
+export default async function handler(
+  req: IncomingMessage,
+  res: ServerResponse,
+) {
+  const expressApp = await getServerlessHandler();
+  return expressApp(req, res);
+}
+
+if (!process.env.VERCEL) {
+  const port = process.env.PORT || 3000;
+  createApp()
+    .then(({ app }) => app.listen(port))
+    .then(() => {
+      console.log(`🚀 Fintech Wallet Service running on port ${port}`);
+    });
+}

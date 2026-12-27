@@ -9,9 +9,9 @@ import {
   OneToOne,
   Check,
 } from 'typeorm';
-import { User } from '../users/user.entity';
-import { Transaction } from './transaction.entity';
-import { decimalTransformer } from '../common/decimal.transformer';
+import { User } from '../users/user.entity.js';
+import { Transaction } from './transaction.entity.js';
+import { decimalTransformer } from '../common/decimal.transformer.js';
 
 @Entity('wallets')
 @Check('CHK_wallets_balance_non_negative', '"balance" >= 0')

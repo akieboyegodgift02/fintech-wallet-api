@@ -1,11 +1,11 @@
 import { Injectable, BadRequestException, UnauthorizedException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, DataSource } from 'typeorm';
-import { User, UserStatus } from '../users/user.entity';
-import { Wallet } from '../wallet/wallet.entity';
+import { User, UserStatus } from '../users/user.entity.js';
+import { Wallet } from '../wallet/wallet.entity.js';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
-import { SignupDto } from './dto/signup.dto';
+import { SignupDto } from './dto/signup.dto.js';
 
 @Injectable()
 export class AuthService {

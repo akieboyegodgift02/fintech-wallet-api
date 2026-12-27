@@ -1,29 +1,24 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { APP_GUARD } from '@nestjs/core';
-import { AuthModule } from './auth/auth.module';
-import { WalletModule } from './wallet/wallet.module';
-import { User } from './users/user.entity';
-import { Wallet } from './wallet/wallet.entity';
-import { Transaction } from './wallet/transaction.entity';
+import pg from 'pg';
+import { AuthModule } from './auth/auth.module.js';
+import { WalletModule } from './wallet/wallet.module.js';
+import { User } from './users/user.entity.js';
+import { Wallet } from './wallet/wallet.entity.js';
+import { Transaction } from './wallet/transaction.entity.js';
+import { RateLimitGuard } from './common/rate-limit.guard.js';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
-
-    ThrottlerModule.forRoot([
-      {
-        ttl: 60000, 
-        limit: 10,
-      }
-    ]),
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({
         type: 'postgres',
+        driver: pg,
         url: configService.get<string>('DATABASE_URL'),
         entities: [User, Wallet, Transaction],
         synchronize: true,
@@ -38,7 +33,7 @@ import { Transaction } from './wallet/transaction.entity';
   providers: [
     {
       provide: APP_GUARD,
-      useClass: ThrottlerGuard,
+      useClass: RateLimitGuard,
     }
   ],
 })

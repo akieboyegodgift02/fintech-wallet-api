@@ -5,7 +5,7 @@ import {
   TransactionDirection,
   TransactionStatus,
   TransactionType,
-} from './transaction.entity';
+} from './transaction.entity.js';
 
 const toCents = (value: number | string): number =>
   Math.round(Number(value) * 100);

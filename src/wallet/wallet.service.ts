@@ -6,18 +6,18 @@ import {
 import { DataSource, EntityManager } from 'typeorm';
 import * as crypto from 'crypto';
 
-import { Wallet } from './wallet.entity';
+import { Wallet } from './wallet.entity.js';
 import {
   Transaction,
   TransactionType,
   TransactionStatus,
   TransactionDirection,
-} from './transaction.entity';
+} from './transaction.entity.js';
 
-import { DepositDto } from './dto/deposit.dto';
-import { TransferDto } from './dto/transfer.dto';
-import { GetTransactionsQueryDto } from './dto/get-transactions-query.dto';
-import { FraudCheckService } from './fraud-check.service';
+import { DepositDto } from './dto/deposit.dto.js';
+import { TransferDto } from './dto/transfer.dto.js';
+import { GetTransactionsQueryDto } from './dto/get-transactions-query.dto.js';
+import { FraudCheckService } from './fraud-check.service.js';
 
 /**
  * Money math is done in whole cents (integers) to avoid
