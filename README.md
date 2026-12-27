@@ -4,7 +4,9 @@ A concurrency-safe digital wallet backend built with **NestJS, TypeScript, Postg
 
 Designed to model the core integrity guarantees of a real fintech system: atomic transfers, double-spend prevention via pessimistic row locking, deterministic lock ordering against deadlocks, a correlated double-entry-style ledger, and lock-serialized rule-based fraud screening.
 
-> **Interactive API Docs:** Start the server and open **`http://localhost:3000/api/docs`** (Swagger UI with Bearer JWT auth pre-configured). When deployed, host this route so reviewers can test signup, deposits, transfers, and ledger queries directly in the browser.
+> **Live Demo & Swagger Docs:** **[https://fintech-wallet-api-three.vercel.app/api/docs](https://fintech-wallet-api-three.vercel.app/api/docs)**  
+> **Base URL:** `https://fintech-wallet-api-three.vercel.app` · **Health Check:** [`/health`](https://fintech-wallet-api-three.vercel.app/health)  
+> Test signup, simulated deposits, atomic transfers, fraud checks, and ledger queries directly in the browser (locally available at `http://localhost:3000/api/docs`).
 
 ---
 
@@ -72,6 +74,7 @@ When triggered, the service emits a structured JSON warning log (`event: "FRAUD_
 
 | Method | Path | Auth | Rate Limit | Description |
 |---|---|---|---|---|
+| `GET` | `/health` | Public | 10 / min | Lightweight health check returning `{ status: "ok", docs: "/api/docs" }`. |
 | `POST` | `/auth/signup` | Public | 10 / min | Creates user + default `USD` wallet atomically; returns JWT. |
 | `POST` | `/auth/login` | Public | 3 / min | Authenticates credentials (rejects `SUSPENDED` users); returns JWT. |
 | `GET` | `/wallet` | Bearer JWT | 10 / min | Returns the authenticated user's wallet and balance. |
